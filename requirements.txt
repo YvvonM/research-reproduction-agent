@@ -1,4 +1,6 @@
 fastapi
+alembic
+boto3
 uvicorn[standard]
 sqlalchemy
 alembic
