@@ -3,7 +3,7 @@ import boto3
 from botocore.client import BaseClient
 from botocore.exceptions import ClientError
 from app.core.config import settings
-
+from typing import BinaryIO
 
 def get_r2_client() -> BaseClient:
     required_settings = {
@@ -96,3 +96,25 @@ def file_exists(object_key: str) -> bool:
             return False
 
         raise
+
+
+
+def upload_fileobj(
+    file_obj,
+    object_key: str,
+    content_type: str = "application/pdf",
+) -> str:
+    client = get_r2_client()
+
+    file_obj.seek(0)
+
+    client.upload_fileobj(
+        Fileobj=file_obj,
+        Bucket=settings.R2_BUCKET_NAME,
+        Key=object_key,
+        ExtraArgs={
+            "ContentType": content_type,
+        },
+    )
+
+    return object_key

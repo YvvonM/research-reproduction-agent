@@ -16,7 +16,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
-
 class PaperProcessingRun(Base):
     __tablename__ = "paper_processing_runs"
     __table_args__ = (
@@ -87,4 +86,18 @@ class PaperProcessingRun(Base):
     steps: Mapped[list["ProcessingStep"]] = relationship(
         back_populates="processing_run",
         cascade="all, delete-orphan",
+    )
+
+    sections: Mapped[list["PaperSection"]] = relationship(
+    back_populates="processing_run",
+    cascade="all, delete-orphan",
+    )
+    extraction: Mapped["PaperExtraction | None"] = relationship(
+        back_populates="processing_run",
+        cascade="all, delete-orphan",
+        uselist=False,
+    )
+    jobs: Mapped[list["ProcessingJob"]] = relationship(
+    back_populates="processing_run",
+    cascade="all, delete-orphan",
     )

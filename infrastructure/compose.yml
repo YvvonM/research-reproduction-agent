@@ -1,0 +1,65 @@
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    container_name: research-agent-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - research_agent_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    build:
+      context: ..
+      dockerfile: infrastructure/Dockerfile
+    container_name: research-agent-worker
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      LANGGRAPH_REDIS_URL: redis://redis:6379/2
+    command:
+      - celery
+      - -A
+      - app.worker.celery_app:celery_app
+      - worker
+      - --loglevel=INFO
+      - --concurrency=2
+      - --pool=prefork
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  beat:
+    build:
+      context: ..
+      dockerfile: infrastructure/Dockerfile
+    container_name: research-agent-beat
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      LANGGRAPH_REDIS_URL: redis://redis:6379/2
+    command:
+      - celery
+      - -A
+      - app.worker.celery_app:celery_app
+      - beat
+      - --loglevel=INFO
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  research_agent_redis_data:
